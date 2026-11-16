@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 
 app = FastAPI(
     title="UPI Payment API",
-    description="A simlated UPI system for parent and child accounts, allowances, payments and transaction management.",
+    description="A simulated UPI system for parent and child accounts, allowances, payments and transaction management.",
     version="1.0"
 )
 
