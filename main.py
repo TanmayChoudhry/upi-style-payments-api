@@ -21,6 +21,7 @@ class parent_account(BaseModel):
     upi_id: str = ""
     is_active: bool = True
     created_at: datetime = Field(default_factory=datetime.now)
+    balance: Decimal = Field(description="Parent's Account Balance", default=Decimal("0.00"))
     @model_validator(mode="after")
     def generate_upi_id(self):
         self.upi_id = f"{self.name.lower().replace(' ','')}@{self.account_number}.upi"
@@ -76,6 +77,4 @@ def reset_monthly(child):
         child.balance += child.monthly_allowance
         parent_account.balance -= child.monthly_allowance
         child.allowance_month = current_month
-
-
 
