@@ -27,7 +27,7 @@ class parent_account(BaseModel):
         return self
 
 class child_account(BaseModel):
-    state_id: int
+    id: int
     parent_id: int
     name: str = Field(description="Child's Full Name")
     email: str = Field(description="Child's Registered Email Address")
@@ -66,13 +66,16 @@ class transaction(BaseModel):
     status: Literal["Success", "Failed"] = "Success"
     transaction_on: datetime = Field(default_factory=datetime.now)
 
-def reset_monthly_spent(child):
+def reset_monthly(child):
     current_month = datetime.now().strftime("%Y-%m")
     if (child.allowance_month != current_month):
         child.monthly_spent = Decimal("0.00")
+
+        if (child.monthly_allowance>parent_account.balance):
+            raise HTTPException(status_code=400, detail="Parent's balance is insufficient to provide the monthly allowance.")
         child.balance += child.monthly_allowance
+        parent_account.balance -= child.monthly_allowance
         child.allowance_month = current_month
 
-@app.delete("/delete_account/{account_number}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_account(account_number: int):
-    with open("accounts.json","r",)
+
+
