@@ -27,7 +27,7 @@ class parent_account(BaseModel):
         return self
 
 class child_account(BaseModel):
-    id: int
+    state_id: int
     parent_id: int
     name: str = Field(description="Child's Full Name")
     email: str = Field(description="Child's Registered Email Address")
