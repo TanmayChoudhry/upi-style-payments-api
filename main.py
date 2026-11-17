@@ -73,3 +73,6 @@ def reset_monthly_spent(child):
         child.balance += child.monthly_allowance
         child.allowance_month = current_month
 
+@app.delete("/delete_account/{account_number}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account(account_number: int):
+    with open("accounts.json","r",)
