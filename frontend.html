@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket UPI</title>
+<style>
+:root{
+  --bg:#f3efe6; --card:#fbf9f4; --ink:#1c2420; --muted:#69726b; --line:#ded8ca;
+  --accent:#1f5c4a; --accent-ink:#ffffff; --warn:#b3382c; --ok:#1f7a4d; --amber:#b9791a;
+  --soft:#ece7da; --shadow:0 1px 2px rgba(28,36,32,.06),0 6px 20px rgba(28,36,32,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#131916; --card:#1a221e; --ink:#e8ebe5; --muted:#96a198; --line:#2a352f;
+        --accent:#62b898; --accent-ink:#0e1812; --warn:#ea8173; --ok:#6cc596; --amber:#e0a44d;
+        --soft:#222c27; --shadow:none}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;font-weight:600;margin:0;letter-spacing:-.01em}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;
+     padding:14px clamp(16px,4vw,40px);border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:38px;height:38px;border-radius:11px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;
+      font:600 20px ui-serif,Georgia,serif}
+.brand b{display:block;font:600 18px ui-serif,Georgia,serif;line-height:1.1}
+.brand small{color:var(--muted);font-size:12px}
+.roles{display:flex;background:var(--soft);border-radius:12px;padding:4px;gap:2px}
+.roles button{border:0;background:none;color:var(--muted);font:inherit;font-weight:600;padding:7px 18px;border-radius:9px;cursor:pointer}
+.roles button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.api{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+#dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+#dot.up{background:var(--ok)} #dot.down{background:var(--warn)}
+
+main{max-width:1120px;margin:0 auto;padding:28px clamp(16px,4vw,40px) 80px}
+.narrow{max-width:440px;margin:6vh auto 0}
+
+/* cards + forms */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.card h2{font-size:19px;margin-bottom:4px}
+.card>p.muted{margin:0 0 14px;font-size:13.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:start}
+.group{margin:34px 0 14px;font:600 12px system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.group:first-of-type{margin-top:22px}
+form.stack{display:grid;gap:12px}
+label.f{display:grid;gap:4px}
+label.f>span{font-size:12.5px;font-weight:600}
+label.f i{font-weight:400;color:var(--muted);font-style:normal;margin-left:4px}
+label.f small{color:var(--muted);font-size:12px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);
+             border-radius:10px;padding:9px 11px;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+button.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;
+           background:var(--accent);color:var(--accent-ink);transition:filter .15s,transform .05s}
+button.btn:hover{filter:brightness(1.08)} button.btn:active{transform:translateY(1px)}
+button.btn:disabled{opacity:.55;cursor:wait}
+button.btn.danger{background:var(--warn);color:#fff}
+button.btn.ghost,button.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+button.ghost{font:inherit;font-size:12px;border-radius:8px;padding:3px 10px;cursor:pointer}
+.result{font-size:13px;border-radius:9px;padding:9px 12px;display:none}
+.result.ok{display:block;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.result.err{display:block;background:color-mix(in srgb,var(--warn) 13%,transparent);color:var(--warn)}
+
+/* session strip */
+.strip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border:1px dashed var(--line);border-radius:14px;background:var(--card)}
+.strip b{font-size:13px;margin-right:4px}
+.strip input{width:auto;flex:1 1 150px;max-width:230px}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--muted)}
+.chip.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.chip.bad{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
+
+/* child dashboard */
+.dash{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.dash{grid-template-columns:1fr}}
+.hero{background:var(--accent);color:var(--accent-ink);border-radius:20px;padding:26px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;
+             border:34px solid color-mix(in srgb,var(--accent-ink) 9%,transparent)}
+.hero small{opacity:.75;letter-spacing:.1em;text-transform:uppercase;font-size:11px;font-weight:600}
+.hero .bal{font:600 clamp(34px,6vw,48px)/1.1 ui-serif,Georgia,serif;margin:6px 0 18px}
+.hero .who{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.hero .who span{opacity:.85}
+.hero .chip{background:color-mix(in srgb,var(--accent-ink) 18%,transparent);color:var(--accent-ink)}
+.meter{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;margin:10px 0 8px}
+.meter>div{height:100%;background:var(--amber);border-radius:99px;transition:width .4s}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.notice{background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:13.5px;margin-bottom:16px}
+.span2{grid-column:1/-1}
+.tablewrap{overflow-x:auto;margin:0 -6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:11px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.amt{text-align:right;font-weight:600} th.r{text-align:right}
+.debit{color:var(--warn)} .credit{color:var(--ok)}
+.empty{text-align:center;color:var(--muted);padding:28px 0}
+.inline{display:flex;gap:10px;align-items:center}
+.inline select{width:auto}
+
+/* toasts */
+#toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:20;max-width:min(380px,calc(100vw - 32px))}
+.toast{background:var(--ink);color:var(--bg);padding:11px 15px;border-radius:12px;font-size:13.5px;box-shadow:0 8px 28px rgba(0,0,0,.25);animation:in .2s ease}
+.toast.err{background:var(--warn);color:#fff}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><div class="mark">₹</div><div><b>Pocket UPI</b><small>Family payments with guard rails</small></div></div>
+  <nav class="roles" aria-label="Choose your role">
+    <button data-role="child">Child</button>
+    <button data-role="parent">Parent</button>
+    <button data-role="bank">Bank</button>
+  </nav>
+  <div class="api"><span id="dot"></span><span id="apiLabel">checking…</span><button class="ghost" id="apiBtn">Change</button></div>
+</header>
+
+<main id="view"></main>
+<datalist id="tracked"></datalist>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ───────── helpers ───────── */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "₹" + Number(n || 0).toLocaleString("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const when = iso => { const d = new Date(iso); return isNaN(d) ? esc(iso) :
+  d.toLocaleDateString("en-IN", {day: "numeric", month: "short", year: "numeric"}) + ", " +
+  d.toLocaleTimeString("en-IN", {hour: "2-digit", minute: "2-digit"}); };
+const asUpi = v => { v = v.trim(); return v && !v.includes("@") ? v + "@upi" : v; };
+const view = $("#view");
+
+function toast(msg, err = false) {
+  const t = document.createElement("div");
+  t.className = "toast" + (err ? " err" : "");
+  t.textContent = msg;
+  $("#toasts").append(t);
+  setTimeout(() => t.remove(), err ? 6000 : 3800);
+}
+
+/* ───────── API ───────── */
+let API = localStorage.getItem("apiBase") || "";   // "" = same origin as this page
+
+function errText(body, status) {
+  const d = body && body.detail;
+  if (typeof d === "string") return d;
+  if (Array.isArray(d)) return d.map(x => `${(x.loc || []).slice(1).join(".")}: ${x.msg}`).join("; ");
+  return typeof body === "string" && body ? body : `Request failed (${status})`;
+}
+
+async function api(method, path, {query = {}, headers = {}} = {}) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) if (v !== "" && v != null) qs.append(k, v);
+  const url = API.replace(/\/$/, "") + path + (qs.size ? "?" + qs : "");
+  let res;
+  try { res = await fetch(url, {method, headers}); }
+  catch { throw new Error(`Can't reach the server at ${API || location.origin}. Is it running?`); }
+  const text = await res.text();
+  let body = null;
+  if (text) { try { body = JSON.parse(text); } catch { body = text; } }
+  if (!res.ok) throw new Error(errText(body, res.status));
+  return body;
+}
+
+async function ping() {
+  const dot = $("#dot"), label = $("#apiLabel");
+  label.textContent = API ? new URL(API, location.href).host : "this server";
+  try { await fetch(API.replace(/\/$/, "") + "/openapi.json").then(r => { if (!r.ok) throw 0; }); dot.className = "up"; }
+  catch { dot.className = "down"; label.textContent += " (offline)"; }
+}
+$("#apiBtn").onclick = () => {
+  const v = prompt("API base URL (leave empty to use the server that served this page):", API);
+  if (v === null) return;
+  API = v.trim(); localStorage.setItem("apiBase", API); ping();
+};
+
+/* ───────── state ───────── */
+const state = {
+  role: localStorage.getItem("role") || "child",
+  child: null,      // {upi_id, pin, data}
+  parent: null,     // {acc, pin}
+  bank: null,       // {id, pw}
+  tracked: JSON.parse(localStorage.getItem("tracked") || "[]"),
+};
+function track(upi) {
+  if (!upi || state.tracked.includes(upi)) return;
+  state.tracked.push(upi);
+  localStorage.setItem("tracked", JSON.stringify(state.tracked));
+  paintTracked();
+}
+function paintTracked() { $("#tracked").innerHTML = state.tracked.map(u => `<option value="${esc(u)}">`).join(""); }
+
+/* ───────── CHILD ───────── */
+function renderChild() {
+  if (!state.child) return childLogin();
+  childDashboard();
+}
+
+function childLogin() {
+  view.innerHTML = `
+  <section class="narrow"><div class="card">
+    <h2>Child sign in</h2>
+    <p class="muted">Use your UPI ID (your phone number followed by @upi) and your 4-digit PIN.</p>
+    <form class="stack" id="loginForm">
+      <label class="f"><span>UPI ID</span><input name="upi" placeholder="9876543210@upi" required autocomplete="off" list="tracked"></label>
+      <label class="f"><span>PIN</span><input name="pin" type="password" inputmode="numeric" maxlength="4" pattern="\\d{4}" placeholder="••••" required></label>
+      <button class="btn">Sign in</button>
+      <div class="result"></div>
+    </form>
+  </div></section>`;
+  $("#loginForm").onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, btn = $("button", f), out = $(".result", f);
+    const upi_id = asUpi(f.upi.value), pin = f.pin.value;
+    btn.disabled = true; out.className = "result";
+    try {
+      const data = await api("GET", "/child/account", {query: {upi_id, pin}});
+      state.child = {upi_id, pin, data};
+      track(upi_id);
+      renderChild();
+    } catch (err) { out.textContent = err.message; out.className = "result err"; }
+    btn.disabled = false;
+  };
+}
+
+async function childDashboard() {
+  const c = state.child;
+  try { c.data = await api("GET", "/child/account", {query: {upi_id: c.upi_id, pin: c.pin}}); }
+  catch (err) { toast(err.message, true); }
+  const d = c.data;
+  const spent = Number(d.monthly_spent), allow = Number(d.monthly_allowance);
+  const pct = allow > 0 ? Math.min(100, spent / allow * 100) : 0;
+
+  view.innerHTML = `
+  ${d.is_active ? "" : `<div class="notice"><b>This account is blocked.</b> Payments are switched off until your parent whitelists it.</div>`}
+  <div class="dash">
+    <div class="hero">
+      <small>Available balance</small>
+      <div class="bal num">${money(d.balance)}</div>
+      <div class="who"><div><div>${esc(d.name)}</div><span>${esc(d.upi_id)}</span></div>
+        <div><span class="chip">${d.is_active ? "Active" : "Blocked"}</span></div></div>
+    </div>
+
+    <div class="card">
+      <div class="row"><h2>This month</h2><button class="ghost" id="signout">Sign out</button></div>
+      <div class="meter"><div style="width:${pct}%"></div></div>
+      <div class="row"><span class="num"><b>${money(spent)}</b> spent</span><span class="muted num">of ${money(allow)} allowance</span></div>
+      <p class="muted" style="margin:12px 0 0;font-size:13px">Pocket money is credited at the start of each month by your parent's account.</p>
+    </div>
+
+    <div class="card">
+      <h2>Send money</h2>
+      <p class="muted">Pay another child account using their UPI ID.</p>
+      <form class="stack" id="sendForm">
+        <label class="f"><span>To (UPI ID)</span><input name="to" placeholder="9123456780@upi" required autocomplete="off" list="tracked"></label>
+        <label class="f"><span>Amount (₹)</span><input name="amt" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+        <button class="btn">Send</button>
+        <div class="result"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="row"><h2>Your details</h2></div>
+      <table><tbody>
+        <tr><td class="muted">Email</td><td>${esc(d.email)}</td></tr>
+        <tr><td class="muted">Phone</td><td>${esc(d.phone_number)}</td></tr>
+        <tr><td class="muted">Parent ID</td><td>${esc(d.parent_id)}</td></tr>
+        <tr><td class="muted">Opened</td><td>${when(d.created_at)}</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="card span2">
+      <div class="row" style="margin-bottom:8px">
+        <h2>History</h2>
+        <div class="inline">
+          <select id="hfilter" aria-label="Filter by status"><option value="">All</option><option>Success</option><option>Failed</option></select>
+          <button class="ghost" id="hrefresh">Refresh</button>
+        </div>
+      </div>
+      <div class="tablewrap" id="hist"><div class="empty">Loading…</div></div>
+    </div>
+  </div>`;
+
+  $("#signout").onclick = () => { state.child = null; renderChild(); };
+  $("#hrefresh").onclick = loadHistory;
+  $("#hfilter").onchange = loadHistory;
+  $("#sendForm").onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, btn = $("button", f), out = $(".result", f);
+    btn.disabled = true; out.className = "result";
+    try {
+      const to = asUpi(f.to.value);
+      const r = await api("POST", "/transaction", {query: {
+        sender_upi_id: c.upi_id, receiver_upi_id: to, amount: f.amt.value, sender_pin: c.pin}});
+      toast(`Sent ${money(f.amt.value)} to ${to} · ref ${r.transaction_id}`);
+      track(to);
+      return childDashboard();
+    } catch (err) { out.textContent = err.message; out.className = "result err"; }
+    btn.disabled = false;
+  };
+  loadHistory();
+}
+
+async function loadHistory() {
+  const c = state.child, box = $("#hist");
+  if (!c || !box) return;
+  try {
+    const rows = await api("GET", "/transactions/history", {query: {upi_id: c.upi_id, pin: c.pin, status: $("#hfilter").value}});
+    if (!rows.length) { box.innerHTML = `<div class="empty">No transactions yet.</div>`; return; }
+    box.innerHTML = `<table><thead><tr><th>When</th><th>With</th><th>Type</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>` +
+      rows.slice().reverse().map(r => {
+        const out = r.direction === "DEBIT";
+        return `<tr><td>${when(r.transaction_on)}</td><td>${esc(r.other_party)}</td>
+          <td class="muted">${esc(r.type === "POCKET_MONEY" ? "Pocket money" : "Payment")}</td>
+          <td class="amt num ${out ? "debit" : "credit"}">${out ? "−" : "+"}${money(r.amount)}</td>
+          <td><span class="chip ${r.status === "Success" ? "ok" : "bad"}">${esc(r.status)}</span></td></tr>`;
+      }).join("") + `</tbody></table>`;
+  } catch (err) { box.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+
+/* ───────── PARENT + BANK (config-driven) ───────── */
+const A = {  // shorthand for the fields that repeat everywhere
+  pAcc:  {name: "parent_account_number", label: "Parent account number", fill: "parentAcc"},
+  pPin:  n => ({name: n, label: "Your PIN", type: "pin", fill: "parentPin"}),
+  child: (n, label = "Child UPI ID") => ({name: n, label: label, fill: "child", upi: true, ph: "9876543210@upi"}),
+};
+
+const ACTIONS = [
+  /* ── parent ── */
+  {id: "add_parent", role: "parent", group: "Get started", title: "Create parent account",
+   desc: "Your UPI ID will be your phone number followed by @upi.",
+   method: "POST", path: "/add_parent", btn: "Create account", ok: "Parent account created and signed in above.",
+   fields: [
+     {name: "parent_name", label: "Full name"},
+     {name: "parent_email", label: "Email", type: "email"},
+     {name: "parent_phone_number", label: "Phone number", type: "tel", pattern: "\\d{10}", maxlength: 10, hint: "10 digits"},
+     {name: "parent_account_number", label: "Account number", hint: "12 to 14 characters"},
+     {name: "parent_pin", label: "4-digit PIN", type: "pin"},
+     {name: "balance_amt", label: "Opening balance (₹)", type: "number"}],
+   onOk: v => { state.parent = {acc: v.parent_account_number, pin: v.parent_pin}; applySession(); },
+  },
+  {id: "update_parent", role: "parent", group: "Get started", title: "Update my details",
+   desc: "Change your name, email or phone. Leave a field empty to keep it as is.",
+   method: "PUT", path: "/update_parent", btn: "Save changes", ok: "Details updated.",
+   fields: [{...A.pAcc, name: "parent_account_number"}, A.pPin("pin"),
+     {name: "new_name", label: "New name", optional: true},
+     {name: "new_phone", label: "New phone", type: "tel", pattern: "\\d{10}", maxlength: 10, optional: true},
+     {name: "new_email", label: "New email", type: "email", optional: true}],
+  },
+
+  {id: "add_child", role: "parent", group: "Children", title: "Add a child",
+   desc: "Funds move out of your balance. That amount is also set as the monthly allowance.",
+   method: "POST", path: "/add_child", btn: "Add child", ok: "Child account created.",
+   fields: [A.pAcc, A.pPin("parent_pin"),
+     {name: "child_name", label: "Child's full name"},
+     {name: "child_phone_number", label: "Child's phone", type: "tel", pattern: "\\d{10}", maxlength: 10},
+     {name: "child_email", label: "Child's email", type: "email"},
+     {name: "balance_amt", label: "Starting balance and allowance (₹)", type: "number"},
+     {name: "child_pin", label: "Child's 4-digit PIN", type: "pin"}],
+   onOk: v => track(v.child_phone_number + "@upi"),
+  },
+  {id: "monthly_allowance", role: "parent", group: "Children", title: "Change monthly allowance",
+   desc: "Applies from the next monthly credit.",
+   method: "PUT", path: "/child/monthly-allowance", btn: "Update allowance", ok: "Allowance updated.",
+   fields: [A.pPin("parent_pin"), A.child("child_upi_id"), {name: "new_allowance", label: "New allowance (₹)", type: "number"}],
+  },
+  {id: "update_child", role: "parent", group: "Children", title: "Update a child's details",
+   desc: "Needs the child's PIN. Leave a field empty to keep it as is.",
+   method: "PUT", path: "/update_children", btn: "Save changes", ok: "Child details updated.",
+   fields: [A.pAcc, A.child("child_upi_id"), {name: "child_pin", label: "Child's PIN", type: "pin"},
+     {name: "child_new_name", label: "New name", optional: true},
+     {name: "child_new_phone_number", label: "New phone", type: "tel", pattern: "\\d{10}", maxlength: 10, optional: true},
+     {name: "child_new_email", label: "New email", type: "email", optional: true}],
+  },
+
+  {id: "block_child", role: "parent", group: "Access", title: "Block a child account",
+   desc: "Stops the child from sending or receiving money.",
+   method: "POST", path: "/parent/block/{child_upi_number}", xrole: "parent", btn: "Block", danger: true, ok: "Child account blocked.",
+   fields: [A.child("child_upi_number"), A.pPin("x_parent_pin")],
+  },
+  {id: "whitelist_child", role: "parent", group: "Access", title: "Whitelist a child account",
+   desc: "Turn a blocked child account back on.",
+   method: "POST", path: "/parent/whitelist/{child_upi_number}", xrole: "parent", btn: "Whitelist", ok: "Child account whitelisted.",
+   fields: [A.child("child_upi_number"), A.pPin("x_parent_pin")],
+  },
+
+  {id: "delete_child", role: "parent", group: "Danger zone", title: "Delete a child account",
+   desc: "Permanent. Needs the child's PIN.",
+   method: "DELETE", path: "/delete/child_account", btn: "Delete child", danger: true, ok: "Child account deleted.",
+   confirm: v => `Delete ${v.upi_id} permanently?`,
+   fields: [A.pAcc, A.child("upi_id"), {name: "pin", label: "Child's PIN", type: "pin"}],
+  },
+  {id: "delete_parent", role: "parent", group: "Danger zone", title: "Delete my account",
+   desc: "Permanent. This also deletes every child account linked to you.",
+   method: "DELETE", path: "/delete/parent_account", btn: "Delete everything", danger: true, ok: "Parent account and linked child accounts deleted.",
+   confirm: v => `Delete account ${v.parent_account_number} and ALL linked children? This cannot be undone.`,
+   onOk: () => { state.parent = null; applySession(); },
+   fields: [A.pAcc, A.pPin("pin")],
+  },
+
+  /* ── bank ── */
+  {id: "bank_block", role: "bank", group: "Parent accounts", title: "Block a parent account",
+   desc: "Freezes the parent account. Their children can't transact either.",
+   method: "POST", path: "/bank/block/{account_number}", xrole: "bank", btn: "Block account", danger: true, ok: "Account blocked.",
+   fields: [{name: "account_number", label: "Parent account number"},
+     {name: "employee_id", label: "Employee ID", fill: "bankId"},
+     {name: "password", label: "Password", type: "password", fill: "bankPw"}],
+  },
+  {id: "bank_whitelist", role: "bank", group: "Parent accounts", title: "Whitelist a parent account",
+   desc: "Reactivate a blocked parent account.",
+   method: "POST", path: "/bank/whitelist/{account_number}", xrole: "bank", btn: "Whitelist account", ok: "Account whitelisted.",
+   fields: [{name: "account_number", label: "Parent account number"},
+     {name: "employee_id", label: "Employee ID", fill: "bankId"},
+     {name: "password", label: "Password", type: "password", fill: "bankPw"}],
+  },
+  {id: "pocket", role: "bank", group: "Allowance", title: "Credit pocket money",
+   desc: "Credits this month's allowance from the parent's balance. Does nothing if already credited this month.",
+   method: "POST", path: "/pocket-money", xrole: "bank", btn: "Credit pocket money",
+   fields: [A.child("child_upi_id")],
+  },
+];
+
+function fieldHTML(f) {
+  const t = f.type || "text";
+  const a = [`name="${f.name}"`, 'autocomplete="off"'];
+  if (t === "pin") a.push('type="password"', 'inputmode="numeric"', 'maxlength="4"', 'pattern="\\d{4}"', 'placeholder="••••"');
+  else if (t === "number") a.push('type="number"', 'min="0"', 'step="0.01"', 'inputmode="decimal"');
+  else a.push(`type="${t}"`);
+  if (f.pattern) a.push(`pattern="${f.pattern}"`);
+  if (f.maxlength) a.push(`maxlength="${f.maxlength}"`);
+  if (f.fill) a.push(`data-fill="${f.fill}"`);
+  if (f.fill === "child") a.push('list="tracked"');
+  if (f.ph) a.push(`placeholder="${esc(f.ph)}"`);
+  if (!f.optional) a.push("required");
+  return `<label class="f"><span>${esc(f.label)}${f.optional ? "<i>optional</i>" : ""}</span><input ${a.join(" ")}>${f.hint ? `<small>${esc(f.hint)}</small>` : ""}</label>`;
+}
+
+function cardHTML(a) {
+  return `<div class="card"><h2>${esc(a.title)}</h2><p class="muted">${esc(a.desc)}</p>
+    <form class="stack action" data-id="${a.id}">${a.fields.map(fieldHTML).join("")}
+      <button class="btn ${a.danger ? "danger" : ""}">${esc(a.btn)}</button><div class="result"></div></form></div>`;
+}
+
+function stripHTML(role) {
+  if (role === "parent") return `<form class="strip" id="strip"><b>Session</b>
+    <input name="a" placeholder="Parent account number" required autocomplete="off">
+    <input name="b" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" required>
+    <button class="btn">Use these details</button><button type="button" class="ghost" id="clear">Clear</button><span class="chip" id="chip"></span></form>`;
+  return `<form class="strip" id="strip"><b>Session</b>
+    <input name="a" placeholder="Employee ID (e.g. B001)" required autocomplete="off">
+    <input name="b" type="password" placeholder="Password" required>
+    <button class="btn">Use these details</button><button type="button" class="ghost" id="clear">Clear</button><span class="chip" id="chip"></span></form>`;
+}
+
+function renderActions(role) {
+  const list = ACTIONS.filter(a => a.role === role);
+  const groups = [...new Set(list.map(a => a.group))];
+  view.innerHTML = stripHTML(role) + groups.map(g =>
+    `<div class="group">${esc(g)}</div><div class="grid">${list.filter(a => a.group === g).map(cardHTML).join("")}</div>`).join("");
+
+  /* session strip */
+  const strip = $("#strip");
+  const s = role === "parent" ? state.parent : state.bank;
+  if (s) { strip.a.value = s.acc || s.id; strip.b.value = s.pin || s.pw; }
+  strip.onsubmit = async e => {
+    e.preventDefault();
+    const btn = $(".btn", strip), a = strip.a.value.trim(), b = strip.b.value;
+    btn.disabled = true;
+    try {
+      if (role === "parent") {
+        // A PUT with no changes verifies the PIN: 204 ok, 403 wrong PIN, 404 unknown account.
+        await api("PUT", "/update_parent", {query: {parent_account_number: a, pin: b}});
+        state.parent = {acc: a, pin: b};
+      } else {
+        // Whitelisting an account that doesn't exist checks the credentials first, then fails with "Account not found".
+        try { await api("POST", "/bank/whitelist/__check__", {query: {employee_id: a, password: b}, headers: {"X-Role": "bank"}}); }
+        catch (err) { if (err.message !== "Account not found") throw err; }
+        state.bank = {id: a, pw: b};
+      }
+      toast("Signed in"); applySession();
+    } catch (err) { toast(err.message, true); }
+    btn.disabled = false;
+  };
+  $("#clear").onclick = () => { state[role] = null; strip.reset(); applySession(); };
+
+  /* action forms */
+  document.querySelectorAll("form.action").forEach(form => form.onsubmit = e => runAction(e, form));
+  applySession();
+}
+
+async function runAction(e, form) {
+  e.preventDefault();
+  const a = ACTIONS.find(x => x.id === form.dataset.id), btn = $(".btn", form), out = $(".result", form);
+  const vals = {};
+  for (const f of a.fields) { let v = form.elements[f.name].value.trim(); if (f.upi) v = asUpi(v); vals[f.name] = v; }
+  if (a.confirm && !confirm(a.confirm(vals))) return;
+
+  let path = a.path; const query = {};
+  for (const [k, v] of Object.entries(vals))
+    path.includes(`{${k}}`) ? path = path.replace(`{${k}}`, encodeURIComponent(v)) : query[k] = v;
+
+  btn.disabled = true; out.className = "result";
+  try {
+    const body = await api(a.method, path, {query, headers: a.xrole ? {"X-Role": a.xrole} : {}});
+    const msg = (body && typeof body === "object" && body.message) || (typeof body === "string" && body) || a.ok || "Done.";
+    out.textContent = msg; out.className = "result ok"; toast(msg);
+    a.onOk && a.onOk(vals);
+  } catch (err) { out.textContent = err.message; out.className = "result err"; }
+  btn.disabled = false;
+}
+
+function applySession() {
+  const m = {parentAcc: state.parent?.acc, parentPin: state.parent?.pin, bankId: state.bank?.id, bankPw: state.bank?.pw};
+  document.querySelectorAll("[data-fill]").forEach(i => { if (i.dataset.fill in m) i.value = m[i.dataset.fill] ?? ""; });
+  const chip = $("#chip");
+  if (chip) { const on = state.role === "parent" ? state.parent : state.bank;
+    chip.textContent = on ? "Signed in" : "Not signed in"; chip.className = "chip" + (on ? " ok" : ""); }
+  const strip = $("#strip");
+  if (strip) { const s = state.role === "parent" ? state.parent : state.bank;
+    if (s) { strip.a.value = s.acc || s.id; strip.b.value = s.pin || s.pw; } }
+}
+
+/* ───────── router ───────── */
+function render() {
+  document.querySelectorAll(".roles button").forEach(b => b.classList.toggle("on", b.dataset.role === state.role));
+  if (state.role === "child") renderChild(); else renderActions(state.role);
+}
+document.querySelectorAll(".roles button").forEach(b => b.onclick = () => {
+  state.role = b.dataset.role; localStorage.setItem("role", state.role); render();
+});
+
+paintTracked(); ping(); render();
+</script>
+</body>
+</html>
