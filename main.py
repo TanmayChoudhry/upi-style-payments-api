@@ -170,7 +170,9 @@ def add_parent_account(parent_name: str,
     if balance_amt < 0:
         raise HTTPException(status_code=400, detail="Balance cannot be negative")
     parent_data = load_data(PARENT_DB)
-
+    if len(parent_phone_number) != 10 or not parent_phone_number.isdigit():
+        raise HTTPException(status_code=422, detail="Invalid phone number")
+    parent_data = load_data(PARENT_DB)
     # raising exceptions for various error conditions
 
     if any(p["account_number"] == parent_account_number for p in parent_data):
