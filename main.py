@@ -179,7 +179,7 @@ def add_parent_account(parent_name: str,
         raise HTTPException(status_code=409, detail="Phone number already registered")
 
     #assigning a unique parent_id to the new parent account and saving it to the database
-    
+
     p_id = max([p["parent_id"] for p in parent_data], default = 0)+1 if parent_data else 1
     parent = parent_account(
         name= parent_name,
@@ -242,6 +242,8 @@ def add_child_account(parent_account_number: str,
         raise HTTPException(status_code=400, detail="Balance cannot be negative")
     parent_data = load_data(PARENT_DB)
     child_data = load_data(CHILD_DB)
+    # raising exceptions for various error conditions
+
     for p in parent_data:
         if p["account_number"] == parent_account_number:
             if p["pin"] == parent_pin:
@@ -257,6 +259,7 @@ def add_child_account(parent_account_number: str,
     if any(account["phone_number"] == child_phone_number for account in parent_data + child_data):
         raise HTTPException(status_code=409, detail="Phone number already registered")
     c_id = max([p["child_id"] for p in child_data], default = 0)+1 if child_data else 1
+    #adding the new child account to the database and updating the parent's balance
     child = child_account(
         name= child_name,
         parent_id= parent["parent_id"],
