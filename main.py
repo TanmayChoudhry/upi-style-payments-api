@@ -15,6 +15,8 @@ app = FastAPI(
 PARENT_DB = "parent_db.json"
 CHILD_DB = "child_db.json"
 
+# region Models
+
 class parent_account(BaseModel):
     name: str = Field(description="Parent's Full Name")
     email: str = Field(description="Parent's Registered Email Address")
