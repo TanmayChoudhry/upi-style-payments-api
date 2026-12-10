@@ -80,8 +80,9 @@ class TransactionOut(BaseModel):
     status: str
     transaction_on: str
 
-# Helper Functions
+# region Helper Functions
 
+#
 def reset_monthly(child):
     current_month = datetime.now().strftime("%Y-%m")
     for account in load_data(PARENT_DB):
@@ -136,8 +137,13 @@ def check_role(x_role, allowed):
     """Stop the request unless the X-Role header is one of the allowed roles."""
     if x_role not in allowed:
         raise HTTPException(status_code=403, detail="Not allowed")
+##
 
-# Ayansh Side
+@app.get("/")
+def read_root():
+    return {"message": "Welcome to the UPI Payment API! Visit /docs for API documentation."}
+##
+# region Ayansh Side
 @app.post("/add_parent", 
           summary="Create Parent Account", 
           tags=["Parents"], 
@@ -257,7 +263,7 @@ def update_child_account_details(parent_account_number: str,
             return Response(status_code=status.HTTP_204_NO_CONTENT)
     raise HTTPException(status_code=404, detail="Child account not found")
 
-# Vatsal Side 
+# region Vatsal Side 
 @app.post("/transaction", 
           summary="Make a transaction",
           tags=["Transactions"], 
@@ -307,7 +313,7 @@ def make_transaction(sender_upi_id: str,
     save_data("transactions_db.json", transactions_db)
     return {"message": "Transaction successful", "transaction_id": f"{t_id:06d}"}
 
-# Tanmay Side
+# region Tanmay Side
 # Delete a Parent Account and All Connected Child Accounts from the Database:
 @app.delete(
         "/delete/parent_account", 
@@ -358,7 +364,7 @@ def delete_child_account(parent_account_number: str, pin: int, upi_id: str):
     save_data(CHILD_DB, child_accounts)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-# Rahul Side
+# region Rahul Side
 # ---------- SETTINGS (paste after load_data / save_data) ----------
 POCKET_MONEY = Decimal("5000.00")     # rupees credited to every student at the end of each month
 
@@ -425,6 +431,7 @@ def give_pocket_money(x_role: str | None = Header(default=None),
     else:
         return "Pocket money already credited for this month"
     
+# region Child Functions
 @app.get("/child/balance", tags=["Child"])
 def check_balance(upi_id: str, pin: int):
     child_accounts = load_data("child_db.json")
