@@ -331,6 +331,7 @@ def make_transaction(sender_upi_id: str,
                      receiver_upi_id: str, 
                      amount: Decimal, 
                      sender_pin: int):
+    reset_monthly(sender_account)
     if amount <= 0:
         raise HTTPException(status_code=400,detail="Transaction amount must be greater than zero")
     sender_account = None
@@ -355,7 +356,6 @@ def make_transaction(sender_upi_id: str,
         if account["parent_id"] == sender_account["parent_id"] or account["parent_id"] == receiver_account["parent_id"]:
             if not account["is_active"]:
                 raise HTTPException(status_code=403, detail="Parent account of sender or receiver is inactive")
-    reset_monthly(sender_account)
     if Decimal(sender_account["balance"]) < amount:
         raise HTTPException(status_code=400, detail="Insufficient balance in sender's account")
     # Perform the transaction
