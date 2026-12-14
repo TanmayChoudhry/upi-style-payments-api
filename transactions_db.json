@@ -1,0 +1,22 @@
+[
+   {
+      "transaction_id": 1,
+      "sender_upi_id": "8000000001@upi",
+      "receiver_upi_id": "8000000002@upi",
+      "sender": "Ravi",
+      "receiver": "Sita",
+      "amount": "100",
+      "transaction_on": "2026-12-14T10:26:32.199994",
+      "status": "Success"
+   },
+   {
+      "transaction_id": 2,
+      "sender_upi_id": "8000000001@upi",
+      "receiver_upi_id": "8000000002@upi",
+      "sender": "Ravi",
+      "receiver": "Sita K",
+      "amount": "50",
+      "transaction_on": "2026-12-14T10:26:32.282983",
+      "status": "Success"
+   }
+]

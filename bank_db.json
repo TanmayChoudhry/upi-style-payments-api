@@ -1,0 +1,50 @@
+[
+   {
+      "id": 1,
+      "employee_id": "B001",
+      "password": "pwd",
+      "name": "Ayansh",
+      "email": "email",
+      "is_active": true
+   },
+   {
+      "id": 2,
+      "employee_id": "B002",
+      "password": "pwd",
+      "name": "Himanchal",
+      "email": "email",
+      "is_active": true
+   },
+   {
+      "id": 3,
+      "employee_id": "B003",
+      "password": "pwd",
+      "name": "Rahul",
+      "email": "email",
+      "is_active": true
+   },
+   {
+      "id": 4,
+      "employee_id": "B004",
+      "password": "pwd",
+      "name": "Shlok",
+      "email": "email",
+      "is_active": true
+   },
+   {
+      "id": 5,
+      "employee_id": "B005",
+      "password": "pwd",
+      "name": "Tanmay",
+      "email": "email",
+      "is_active": true
+   },
+   {
+      "id": 6,
+      "employee_id": "B006",
+      "password": "pwd",
+      "name": "Vatsal",
+      "email": "email",
+      "is_active": true
+   }
+]

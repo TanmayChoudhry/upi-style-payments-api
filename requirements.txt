@@ -1,0 +1,7 @@
+certifi==2026.11.20
+fastapi==0.115.6
+pydantic==2.14.4
+pydantic_core==2.50.5
+requests==2.34.2
+urllib3==2.8.0
+uvicorn==0.34.0
